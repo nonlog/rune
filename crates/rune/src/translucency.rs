@@ -28,7 +28,7 @@ pub(crate) fn prefer(instance: &wgpu::Instance, surface: &wgpu::Surface<'_>, pic
     if mode(surface, &pick.adapter).is_some() {
         return pick.adapter.clone();
     }
-    let mut able: Vec<_> = pollster::block_on(instance.enumerate_adapters(wgpu::Backends::all()))
+    let mut able: Vec<_> = pollster::block_on(instance.enumerate_adapters(crate::render::Gpu::platform_backends()))
         .into_iter()
         .filter(|candidate| candidate.is_surface_supported(surface) && mode(surface, candidate).is_some())
         .collect();

@@ -394,7 +394,7 @@ impl Gpu {
             required_features,
             required_limits: wgpu::Limits { max_immediate_size, ..wgpu::Limits::default() },
             experimental_features: Default::default(),
-            memory_hints: wgpu::MemoryHints::Performance,
+            memory_hints: wgpu::MemoryHints::MemoryUsage,
             trace: Default::default(),
         }))
         .map_err(|error| format!("no GPU device: {error}"))?;
@@ -420,10 +420,25 @@ impl Gpu {
     pub fn instance() -> wgpu::Instance {
         let _serial = GPU_INIT.lock().unwrap_or_else(|e| e.into_inner());
         let mut descriptor = wgpu::InstanceDescriptor::new_without_display_handle();
+        descriptor.backends = Self::platform_backends();
         descriptor.flags.remove(wgpu::InstanceFlags::VALIDATION_INDIRECT_CALL);
         // An HWND's DXGI swapchain is opaque only; DirectComposition composites alpha on every GPU.
         descriptor.backend_options.dx12.presentation_system = wgpu::Dx12SwapchainKind::DxgiFromVisual;
         wgpu::Instance::new(descriptor)
+    }
+
+    /// Default GPU backends for this platform. Respects WGPU_BACKEND when set.
+    /// On Windows, default to DX12 so translucent DirectComposition windows do not
+    /// load Vulkan ICDs across every installed GPU just to fall back to DX12.
+    pub(crate) fn platform_backends() -> wgpu::Backends {
+        #[cfg(target_os = "windows")]
+        {
+            wgpu::Backends::from_env().unwrap_or(wgpu::Backends::DX12)
+        }
+        #[cfg(not(target_os = "windows"))]
+        {
+            wgpu::Backends::from_env().unwrap_or_else(wgpu::Backends::all)
+        }
     }
 
     /// The GPU for a window's first surface, which `surface` makes from the instance:

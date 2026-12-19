@@ -55,7 +55,7 @@ pub(crate) fn pick(instance: &wgpu::Instance, surface: Option<&wgpu::Surface<'_>
     let compositor = compositor_pci();
     let mut enumerated = None;
     if let Ok(name) = std::env::var("WGPU_ADAPTER_NAME") {
-        let adapters = pollster::block_on(instance.enumerate_adapters(wgpu::Backends::all()));
+        let adapters = pollster::block_on(instance.enumerate_adapters(crate::render::Gpu::platform_backends()));
         let infos: Vec<_> = adapters.iter().map(|a| (a.get_info(), usable(a))).collect();
         let found = by_name(&name, &infos);
         enumerated = Some(infos.len());
@@ -69,7 +69,7 @@ pub(crate) fn pick(instance: &wgpu::Instance, surface: Option<&wgpu::Surface<'_>
         return Ok(log(Pick { adapter, reason: Reason::EnvPower, compositor }, enumerated));
     }
     if let Some(pci) = compositor.as_deref() {
-        let adapters = pollster::block_on(instance.enumerate_adapters(wgpu::Backends::all()));
+        let adapters = pollster::block_on(instance.enumerate_adapters(crate::render::Gpu::platform_backends()));
         let infos: Vec<_> = adapters.iter().map(|a| (a.get_info(), usable(a))).collect();
         enumerated = Some(infos.iter().filter(|(info, _)| info.device_type != wgpu::DeviceType::Cpu).count());
         if let Some(index) = by_pci(pci, &infos) {
